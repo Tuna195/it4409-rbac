@@ -150,14 +150,14 @@ xóa token → về màn đăng nhập · member gọi `fetch POST /users` trong
 
 ## 4. Phân chia session Claude
 
-| Session | Phạm vi | Thư mục được sửa |
-|---|---|---|
-| **Tổng hợp** (session gốc) | Theo dõi `PROGRESS.md`, phân việc, gỡ vướng giữa các phần | `guide.md`, `PROGRESS.md` |
-| Backend Users | Mục 1 + 2.1 | `backend/` (trừ `routes/roles.js`, `routes/permissions.js`) |
-| Backend Roles | Mục 2.2 | `backend/routes/roles.js`, `backend/routes/permissions.js` |
-| Frontend | Mục 2.3 | `frontend/` |
-| Postman + Deploy | Mục 2.4, 2.5 | `postman/`, cấu hình deploy |
-| Báo cáo | Mục 2.6 + ôn vấn đáp | không sửa code |
+| Session | Tên trong app | Phạm vi | Thư mục được sửa |
+|---|---|---|---|
+| **Tổng hợp** (session gốc) | — | Theo dõi `PROGRESS.md`, phân việc, gỡ vướng giữa các phần | `guide.md`, `PROGRESS.md` |
+| Backend Users | `be-users` | Mục 1 + 2.1 | `backend/` (trừ `routes/roles.js`, `routes/permissions.js`) |
+| Backend Roles | `be-roles` | Mục 2.2 | `backend/routes/roles.js`, `backend/routes/permissions.js` |
+| Frontend | `frontend` | Mục 2.3 | `frontend/` |
+| Postman + Deploy | `postman-deploy` | Mục 2.4, 2.5 | `postman/`, cấu hình deploy |
+| Báo cáo | `bao-cao` | Mục 2.6 + ôn vấn đáp | không sửa code |
 
 Mỗi session: đọc `guide.md` → hướng dẫn bạn từng bước → **bạn gõ** → session soát lỗi → bạn commit.
 Xong phần nào, báo session Tổng hợp để cập nhật `PROGRESS.md`.
