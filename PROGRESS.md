@@ -8,6 +8,7 @@
 - ✅ Chép code mẫu PDF: models, `utils/http.js`, `utils/rbac.js`, `server.js`, `seed.js`, `middleware/auth.js`,
   `routes/auth.js`, GET/POST `/users`, PUT gán vai trò, frontend App/Login/UsersPage/UserTable/RoleAssignModal + CSS
 - ✅ Phần TODO được đánh dấu `TODO` / trả `501 NOT_IMPLEMENTED`
+- ✅ Repo GitHub (Private): https://github.com/Tuna195/it4409-rbac — nhánh `main`
 
 ## Ngày 1 – Backend
 | # | Việc | Session | Trạng thái |
