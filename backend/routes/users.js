@@ -24,8 +24,14 @@ async function loadUser(req, res, next) {
   next();
 }
 
-// TODO (tự viết): loadRole tương tự loadUser — nạp role theo :roleId vào req.role, trả 404 ROLE_NOT_FOUND
-const loadRole = notImplemented("loadRole");
+// Middleware nạp role theo :roleId
+async function loadRole(req, res, next) {
+  const { roleId } = req.params;
+  const role = isObjectId(roleId) ? await Role.findById(roleId) : null;
+  if (!role) return fail(res, 404, "ROLE_NOT_FOUND", "Không tìm thấy vai trò.");
+  req.role = role;
+  next();
+}
 
 // ---------- 2.3. GET /users ----------
 router.get("/", requirePermission("users:read"), async (req, res) => {
