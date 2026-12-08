@@ -31,7 +31,27 @@ async function checkPermissionList(perms) {
 // TODO: loadRole — nạp role theo :roleId vào req.role, sai/không có -> 404 ROLE_NOT_FOUND
 
 // TODO R1: GET /roles — q (name/code), page, limit, sort (name | code | createdAt, mặc định name), kèm userCount
-router.get("/", requirePermission("roles:read"), notImplemented("GET /roles"));
+router.get("/", requirePermission("roles:read"), async (req, res) => {
+  const q = req.query;
+  const details = [];
+  const { page, limit } = parsePaging(q, details);
+  const sort = parseSort(q.sort || "name", ["name", "code", "createdAt"], details);
+  if (q.q && String(q.q).trim().length < 2) details.push(detail("q", "TOO_SHORT", "q phải có ít nhất 2 ký tự."));
+  if (details.length) return fail(res, 400, "INVALID_QUERY_PARAMETER", "Tham số truy vấn không hợp lệ.", details);
+
+  const filter = {};
+  if (q.q) {
+    const re = { $regex: escapeRegex(String(q.q).trim()), $options: "i" };
+    filter.$or = [{ name: re }, { code: re }];
+  }
+
+  const [items, totalItems] = await Promise.all([
+    Role.find(filter).sort({ ...sort, _id: 1 }).skip((page - 1) * limit).limit(limit),
+    Role.countDocuments(filter),
+  ]);
+  const counts = await Promise.all(items.map((r) => countUsers(r._id)));
+  res.json({ data: items.map((r, i) => roleView(r, counts[i])), meta: pageMeta(page, limit, totalItems) });
+});
 // TODO R2: POST /roles — allow-list, checkPermissionList, chống leo thang, trùng code -> 409, 201 + Location
 router.post("/", requirePermission("roles:create"), notImplemented("POST /roles"));
 // TODO R3: GET /roles/:roleId

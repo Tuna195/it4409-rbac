@@ -8,7 +8,14 @@ const router = express.Router();
 router.use(authenticate);
 
 // TODO P1: GET /permissions — lọc theo ?resource=, sắp xếp resource rồi code, trả { data, meta }
-router.get("/", requirePermission("permissions:read"), (req, res) =>
-  fail(res, 501, "NOT_IMPLEMENTED", "Chưa làm: GET /permissions."));
+router.get("/", requirePermission("permissions:read"), async (req, res) => {
+  const filter = {};
+  if (req.query.resource) filter.resource = req.query.resource;
+  const items = await Permission.find(filter).sort({ resource: 1, code: 1 });
+  res.json({
+    data: items.map(({ code, resource, action, description }) => ({ code, resource, action, description })),
+    meta: { totalItems: items.length },
+  });
+});
 
 module.exports = router;
