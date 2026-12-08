@@ -100,11 +100,44 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
 // ---------- 2.5 / 2.6. Chi tiết, sửa, xóa ----------
 router.get("/:userId", requirePermission("users:read"), loadUser, (req, res) => res.json(userView(req.target)));
 
-// TODO (tự viết, mục 2.5): PATCH /users/:userId
-router.patch("/:userId", requirePermission("users:update"), loadUser, notImplemented("PATCH /users/:userId"));
+// ---------- 2.5. PATCH /users/:userId ----------
+router.patch("/:userId", requirePermission("users:update"), loadUser, async (req, res) => {
+  const body = req.body || {};
+  // 1. Allow-list: chỉ nhận các trường này
+  const details = notAllowedFields(body, ["fullName", "phone", "email", "status"]);
+  // 2. status chỉ nhận active / locked
+  if ("status" in body && !["active", "locked"].includes(body.status))
+    details.push(detail("status", "INVALID_VALUE", "status phải là active hoặc locked."));
+  if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
 
-// TODO (tự viết, mục 2.6): DELETE /users/:userId (xóa mềm)
-router.delete("/:userId", requirePermission("users:delete"), loadUser, notImplemented("DELETE /users/:userId"));
+  // 3. Khóa tài khoản: không tự khóa mình, không khóa super-admin cuối cùng
+  if (body.status === "locked") {
+    if (String(req.target._id) === String(req.user._id))
+      return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không thể tự khóa tài khoản của mình.");
+    if (await isLastSuperAdmin(req.target))
+      return fail(res, 409, "LAST_SUPER_ADMIN", "Không thể khóa super-admin cuối cùng.");
+  }
+
+  // 4. Đổi email: không được trùng với người khác
+  if (body.email && (await User.exists({ email: String(body.email).trim().toLowerCase(), _id: { $ne: req.target._id } })))
+    return fail(res, 409, "EMAIL_ALREADY_EXISTS", "Email đã được sử dụng.");
+
+  // 5. Lưu – lỗi validation của schema được error handler chuyển thành 400
+  for (const k of ["fullName", "phone", "email", "status"]) if (k in body) req.target[k] = body[k];
+  await req.target.save();
+  res.json(userView(req.target));
+});
+
+// ---------- 2.6. DELETE /users/:userId (xóa mềm) ----------
+router.delete("/:userId", requirePermission("users:delete"), loadUser, async (req, res) => {
+  if (String(req.target._id) === String(req.user._id))
+    return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không thể tự xóa tài khoản của mình.");
+  if (await isLastSuperAdmin(req.target))
+    return fail(res, 409, "LAST_SUPER_ADMIN", "Không thể xóa super-admin cuối cùng.");
+  req.target.status = "deleted";
+  await req.target.save();
+  res.status(204).end();
+});
 
 // ---------- 3.8 / 2.7. Vai trò của người dùng ----------
 // TODO (tự viết): GET /users/:userId/roles -> { data: [roleSummary...], meta: { totalItems } }
@@ -119,7 +152,18 @@ router.put("/:userId/roles/:roleId", requirePermission("roles:assign"), loadUser
   res.status(204).end();
 });
 
-// TODO (tự viết, mục 2.7): DELETE /users/:userId/roles/:roleId
-router.delete("/:userId/roles/:roleId", requirePermission("roles:assign"), loadUser, loadRole, notImplemented("DELETE /users/:userId/roles/:roleId"));
+// DELETE /users/:userId/roles/:roleId — idempotent
+router.delete("/:userId/roles/:roleId", requirePermission("roles:assign"), loadUser, loadRole, async (req, res) => {
+  if (String(req.target._id) === String(req.user._id))
+    return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không thể tự gỡ vai trò của mình.");
+  const missing = missingPermissions(req.role.permissions, req.permissions);
+  if (missing.length)
+    return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể gỡ role '${req.role.code}' vì bạn không có quyền: ${missing.join(", ")}.`);
+  // BR-04: chỗ duy nhất so sánh theo tên role
+  if (req.role.code === "super-admin" && (await isLastSuperAdmin(req.target)))
+    return fail(res, 409, "LAST_SUPER_ADMIN", "Không thể gỡ super-admin cuối cùng.");
+  await User.updateOne({ _id: req.target._id }, { $pull: { roles: req.role._id } });
+  res.status(204).end();
+});
 
 module.exports = router;
