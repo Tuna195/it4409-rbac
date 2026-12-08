@@ -30,9 +30,9 @@
 ## Ngày 2 – Frontend, kiểm thử, deploy, báo cáo
 | # | Việc | Session | Trạng thái |
 |---|---|---|---|
-| F1–F5 | MyProfile, Pagination, Toolbar, Khóa/Xóa, UserModal | Frontend | ⬜ |
-| F6 | RolesPage + RoleModal | Frontend | ⬜ |
-| F7 | Responsive | Frontend | ⬜ |
+| F1–F5 | MyProfile, Pagination, Toolbar, Khóa/Xóa, UserModal | Frontend | 🟨 giao diện + phân quyền đã kiểm tra, modal chưa thử |
+| F6 | RolesPage + RoleModal | Frontend | 🟨 bảng vai trò chạy, modal chưa thử |
+| F7 | Responsive | Frontend | ✅ có @media 768px |
 | P | Postman T01–T24 | Postman + Deploy | ⬜ |
 | D | Deploy Render + Atlas | Postman + Deploy | ⬜ |
 | R | Báo cáo + ảnh chụp | Báo cáo | ⬜ |
