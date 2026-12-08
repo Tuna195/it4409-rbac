@@ -20,14 +20,22 @@ const PERMISSIONS = [
 
 const ROLES = [
   { code: "super-admin", name: "Quản trị viên tối cao", isSystem: true, permissions: PERMISSIONS.map((p) => p.code) },
-  // TODO: user-manager, auditor, member theo ma trận ở mục II.1.5
-  // TODO: ít nhất 1 vai trò tự tạo (isSystem: false), ví dụ "tro-giang"
+  { code: "user-manager", name: "Quản lý người dùng", isSystem: true, permissions: ["users:read", "users:create", "users:update", "roles:read", "roles:assign", "permissions:read"] },
+  { code: "auditor", name: "Kiểm toán viên", isSystem: true, permissions: ["users:read", "roles:read", "permissions:read"] },
+  { code: "member", name: "Thành viên", isSystem: true, permissions: [] },
+  { code: "tro-giang", name: "Trợ giảng", isSystem: false, permissions: ["users:read", "roles:read"] },
 ];
 
 // TODO: dữ liệu THẬT theo yêu cầu "Dữ liệu tối thiểu" (mục 1.11)
 const USERS = [
-  { email: "<MSSV>@sis.hust.edu.vn", fullName: "<Họ tên của bạn>", phone: "+84...", password: "Admin@2026", roles: ["super-admin"] },
-  // ...
+  { email: "20235452@sis.hust.edu.vn", fullName: "Hoàng Minh Tuấn", password: "Admin@2026", roles: ["super-admin"] },
+  { email: "20235349@sis.hust.edu.vn", fullName: "Chu Tuan Khanh", password: "Admin@2026", roles: ["user-manager"] },
+  { email: "20235427@sis.hust.edu.vn", fullName: "Vu Quang Thang", password: "Admin@2026", roles: ["auditor"] },
+  { email: "20235264@sis.hust.edu.vn", fullName: "Nguyen Tuan Anh", password: "Admin@2026", roles: ["member", "tro-giang"] },
+  { email: "gv.admin@test.com", fullName: "Giảng viên Admin", password: "Teacher@2026", roles: ["super-admin"] },
+  { email: "gv.manager@test.com", fullName: "Giảng viên Manager", password: "Teacher@2026", roles: ["user-manager"] },
+  { email: "gv.auditor@test.com", fullName: "Giảng viên Auditor", password: "Teacher@2026", roles: ["auditor"] },
+  { email: "gv.member@test.com", fullName: "Giảng viên Member", password: "Teacher@2026", roles: ["member"] },
 ];
 
 (async () => {
