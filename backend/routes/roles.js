@@ -28,9 +28,16 @@ async function checkPermissionList(perms) {
   return null;
 }
 
-// TODO: loadRole — nạp role theo :roleId vào req.role, sai/không có -> 404 ROLE_NOT_FOUND
+// Middleware nạp role theo :roleId
+async function loadRole(req, res, next) {
+  const { roleId } = req.params;
+  const role = isObjectId(roleId) ? await Role.findById(roleId) : null;
+  if (!role) return fail(res, 404, "ROLE_NOT_FOUND", "Không tìm thấy vai trò.");
+  req.role = role;
+  next();
+}
 
-// TODO R1: GET /roles — q (name/code), page, limit, sort (name | code | createdAt, mặc định name), kèm userCount
+// GET /roles — q (name/code), page, limit, sort (name | code | createdAt, mặc định name), kèm userCount
 router.get("/", requirePermission("roles:read"), async (req, res) => {
   const q = req.query;
   const details = [];
@@ -52,17 +59,71 @@ router.get("/", requirePermission("roles:read"), async (req, res) => {
   const counts = await Promise.all(items.map((r) => countUsers(r._id)));
   res.json({ data: items.map((r, i) => roleView(r, counts[i])), meta: pageMeta(page, limit, totalItems) });
 });
-// TODO R2: POST /roles — allow-list, checkPermissionList, chống leo thang, trùng code -> 409, 201 + Location
-router.post("/", requirePermission("roles:create"), notImplemented("POST /roles"));
-// TODO R3: GET /roles/:roleId
-router.get("/:roleId", requirePermission("roles:read"), notImplemented("GET /roles/:roleId"));
-// TODO R4: PATCH /roles/:roleId — chỉ name, description
-router.patch("/:roleId", requirePermission("roles:update"), notImplemented("PATCH /roles/:roleId"));
-// TODO R5: DELETE /roles/:roleId — hệ thống -> 409 SYSTEM_ROLE_PROTECTED; đang dùng -> 409 ROLE_IN_USE; 204
-router.delete("/:roleId", requirePermission("roles:delete"), notImplemented("DELETE /roles/:roleId"));
-// TODO RP1: GET /roles/:roleId/permissions
-router.get("/:roleId/permissions", requirePermission("roles:read"), notImplemented("GET /roles/:roleId/permissions"));
-// TODO RP2: PUT /roles/:roleId/permissions — thay toàn bộ; chống leo thang trên phần thay đổi; 200 + Role
-router.put("/:roleId/permissions", requirePermission("roles:update"), notImplemented("PUT /roles/:roleId/permissions"));
+// POST /roles — allow-list, checkPermissionList, chống leo thang, trùng code -> 409, 201 + Location
+router.post("/", requirePermission("roles:create"), async (req, res) => {
+  const body = req.body || {};
+  const details = notAllowedFields(body, ["code", "name", "description", "permissions"]);
+  if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
+
+  const perms = body.permissions ?? [];
+  const err = await checkPermissionList(perms);
+  if (err) return fail(res, err.status, err.code, "Danh sách quyền không hợp lệ.", err.details);
+  const missing = missingPermissions(perms, req.permissions);
+  if (missing.length)
+    return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể tạo role vì bạn không có quyền: ${missing.join(", ")}.`);
+
+  // Trùng code -> unique index -> error handler trả 409 ROLE_CODE_EXISTS
+  const role = await Role.create({ code: body.code, name: body.name, description: body.description ?? null, permissions: perms });
+  res.status(201).location(`${req.baseUrl}/${role._id}`).json(roleView(role, 0));
+});
+
+// GET /roles/:roleId
+router.get("/:roleId", requirePermission("roles:read"), loadRole, async (req, res) =>
+  res.json(roleView(req.role, await countUsers(req.role._id))));
+
+// PATCH /roles/:roleId — chỉ name, description
+router.patch("/:roleId", requirePermission("roles:update"), loadRole, async (req, res) => {
+  const body = req.body || {};
+  const details = notAllowedFields(body, ["name", "description"]);
+  if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
+  for (const k of ["name", "description"]) if (k in body) req.role[k] = body[k];
+  await req.role.save();
+  res.json(roleView(req.role, await countUsers(req.role._id)));
+});
+
+// DELETE /roles/:roleId — hệ thống -> 409 SYSTEM_ROLE_PROTECTED; đang dùng -> 409 ROLE_IN_USE; 204
+router.delete("/:roleId", requirePermission("roles:delete"), loadRole, async (req, res) => {
+  if (req.role.isSystem) return fail(res, 409, "SYSTEM_ROLE_PROTECTED", "Không thể xóa vai trò hệ thống.");
+  if ((await countUsers(req.role._id)) > 0) return fail(res, 409, "ROLE_IN_USE", "Vai trò đang được gán cho người dùng.");
+  await req.role.deleteOne();
+  res.status(204).end();
+});
+
+// GET /roles/:roleId/permissions
+router.get("/:roleId/permissions", requirePermission("roles:read"), loadRole, async (req, res) => {
+  const items = await Permission.find({ code: { $in: req.role.permissions } }).sort({ resource: 1, code: 1 });
+  res.json({
+    data: items.map(({ code, resource, action, description }) => ({ code, resource, action, description })),
+    meta: { totalItems: items.length },
+  });
+});
+
+// PUT /roles/:roleId/permissions — thay toàn bộ; chống leo thang trên phần thay đổi; 200 + Role
+router.put("/:roleId/permissions", requirePermission("roles:update"), loadRole, async (req, res) => {
+  const body = req.body || {};
+  if (req.role.isSystem) return fail(res, 409, "SYSTEM_ROLE_PROTECTED", "Không thể sửa quyền của vai trò hệ thống.");
+  const err = await checkPermissionList(body.permissions);
+  if (err) return fail(res, err.status, err.code, "Danh sách quyền không hợp lệ.", err.details);
+
+  const added = body.permissions.filter((p) => !req.role.permissions.includes(p));
+  const removed = req.role.permissions.filter((p) => !body.permissions.includes(p));
+  const missing = missingPermissions([...added, ...removed], req.permissions);
+  if (missing.length)
+    return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể thay đổi quyền vì bạn không có quyền: ${missing.join(", ")}.`);
+
+  req.role.permissions = body.permissions;
+  await req.role.save();
+  res.json(roleView(req.role, await countUsers(req.role._id)));
+});
 
 module.exports = router;

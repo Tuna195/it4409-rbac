@@ -7,7 +7,7 @@ const { fail } = require("../utils/http");
 const router = express.Router();
 router.use(authenticate);
 
-// TODO P1: GET /permissions — lọc theo ?resource=, sắp xếp resource rồi code, trả { data, meta }
+// GET /permissions — lọc theo ?resource=, sắp xếp resource rồi code, trả { data, meta }
 router.get("/", requirePermission("permissions:read"), async (req, res) => {
   const filter = {};
   if (req.query.resource) filter.resource = req.query.resource;

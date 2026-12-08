@@ -10,22 +10,22 @@
 - ✅ Phần TODO được đánh dấu `TODO` / trả `501 NOT_IMPLEMENTED`
 - ✅ Repo GitHub (Private): https://github.com/Tuna195/it4409-rbac — nhánh `main`
 
-## Ngày 1 – Backend
+## Ngày 1 – Backend (✅ xong 09/12 — đạt 24/24 test T01–T24 + 14 test phụ)
 | # | Việc | Session | Trạng thái |
 |---|---|---|---|
-| 1 | Atlas + `.env` + VS Code Live Server + Postman | Backend Users | ⬜ |
-| B1 | Seed dữ liệu thật (+ 4 tài khoản giảng viên) | Backend Users | ⬜ |
-| B2 | `ACCOUNT_LOCKED` | Backend Users | ⬜ |
-| B3 | Lỗi 11000 → EMAIL_ALREADY_EXISTS / ROLE_CODE_EXISTS | Backend Users | ⬜ |
-| B4 | `loadRole` | Backend Users | ⬜ |
-| B5 | Kiểm tra `roleId`, `q` | Backend Users | ⬜ |
-| B6 | `roleIds` + chống leo thang khi tạo | Backend Users | ⬜ |
-| B7 | PATCH `/users/:userId` | Backend Users | ⬜ |
-| B8 | DELETE `/users/:userId` | Backend Users | ⬜ |
-| B9 | GET `/users/:userId/roles` | Backend Users | ⬜ |
-| B10 | DELETE gỡ vai trò | Backend Users | ⬜ |
-| R1 | GET `/permissions` | Backend Roles | ⬜ |
-| R2–R6 | CRUD `/roles` + `/roles/:id/permissions` | Backend Roles | ⬜ |
+| 1 | Atlas + `.env` + VS Code Live Server + Postman | Backend Users | ✅ |
+| B1 | Seed dữ liệu thật (+ 4 tài khoản giảng viên) | Backend Users | ✅ |
+| B2 | `ACCOUNT_LOCKED` | Backend Users | ✅ |
+| B3 | Lỗi 11000 → EMAIL_ALREADY_EXISTS / ROLE_CODE_EXISTS | Backend Users | ✅ |
+| B4 | `loadRole` | Backend Users | ✅ |
+| B5 | Kiểm tra `roleId`, `q` | Backend Users | ✅ |
+| B6 | `roleIds` + chống leo thang khi tạo | Backend Users | ✅ |
+| B7 | PATCH `/users/:userId` | Backend Users | ✅ |
+| B8 | DELETE `/users/:userId` | Backend Users | ✅ |
+| B9 | GET `/users/:userId/roles` | Backend Users | ✅ |
+| B10 | DELETE gỡ vai trò | Backend Users | ✅ |
+| R1 | GET `/permissions` | Backend Roles | ✅ |
+| R2–R6 | CRUD `/roles` + `/roles/:id/permissions` | Backend Roles | ✅ |
 
 ## Ngày 2 – Frontend, kiểm thử, deploy, báo cáo
 | # | Việc | Session | Trạng thái |
