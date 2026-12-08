@@ -33,12 +33,15 @@
 | F1–F5 | MyProfile, Pagination, Toolbar, Khóa/Xóa, UserModal | Frontend | 🟨 giao diện + phân quyền đã kiểm tra, modal chưa thử |
 | F6 | RolesPage + RoleModal | Frontend | 🟨 bảng vai trò chạy, modal chưa thử |
 | F7 | Responsive | Frontend | ✅ có @media 768px |
-| P | Postman T01–T24 | Postman + Deploy | ⬜ |
-| D | Deploy Render + Atlas | Postman + Deploy | ⬜ |
-| R | Báo cáo + ảnh chụp | Báo cáo | ⬜ |
+| P | Postman T01–T24 | Postman + Deploy | ✅ postman/IT4409-RBAC.postman_collection.json — Newman trên bản online: 37 request, 62 assertion, 0 lỗi |
+| D | Deploy Render + Atlas | Postman + Deploy | ✅ https://it4409-rbac-20235452.onrender.com |
+| R | Báo cáo + ảnh chụp | Báo cáo | 🟨 docs/20235452_HoangMinhTuan_Ex4_RBAC.docx — đã điền mục 1–5, 7.1–7.2, nháp mục 9; còn ảnh online, mục 2.2, 3.1 (giờ), 7.3, 8, 10, cam kết |
 | V | Ôn vấn đáp (10 câu mục 8) | Báo cáo | ⬜ |
 
 ## Nhật ký lỗi (ghi ngay khi gặp – dùng cho báo cáo mục 3.1 và Câu 6)
 | Thời điểm | Lỗi / hiện tượng | Nguyên nhân | Cách sửa | Commit |
 |---|---|---|---|---|
+| 09/12 | Kết nối Atlas báo `MongoParseError: Invalid scheme` | Dòng trong `.env` bị lặp thành `MONGODB_URI=MONGODB_URI=...` | Xóa phần lặp, kiểm tra lại bằng `ping` | – (`.env` không commit) |
+| 09/12 | Render: API chạy nhưng `GET /` trả 404 `ENDPOINT_NOT_FOUND` | Root Directory = `backend` nên Render không có thư mục `frontend/` | Root Directory để trống, Build `npm install --prefix backend`, Start `npm start --prefix backend` | 8f5e901 |
+| 09/12 | Gọi API online bằng Node `fetch` bị `UND_ERR_CONNECT_TIMEOUT` (curl vẫn được) | Bắt tay TLS tới Render ~11 s > timeout mặc định 10 s của fetch | Tăng connect timeout khi chạy script kiểm thử | – |
 | | | | | |
